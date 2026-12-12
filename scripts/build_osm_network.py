@@ -120,7 +120,6 @@ def set_substations_ids(buses, distance_crs, tol=5000):
     buses["station_id"] = labels[inverse]
 
 
-
 def set_lines_ids(lines, buses, distance_crs):
     """
     Function to set line buses ids to the closest bus in the list.
@@ -199,7 +198,8 @@ def merge_stations_same_station_id(
     and voltage level.
 
     Therefore, a substation with multiple voltage levels is represented
-    with different buses, one per voltage level
+    with different buses, one per voltage level. All buses share the most
+    frequent country in the station, breaking ties alphabetically.
     """
     # initialize list of cleaned buses
     buses_clean = []
@@ -211,6 +211,14 @@ def merge_stations_same_station_id(
         # average location of the buses having the same station_id
         station_point_x = np.round(g_value.geometry.x.mean(), precision)
         station_point_y = np.round(g_value.geometry.y.mean(), precision)
+        station_country = g_value.country.mode().iloc[0]
+        if g_value.country.nunique() > 1:
+            logger.warning(
+                "Multiple countries in station %s: %s. Assigning %s to all buses.",
+                g_name,
+                g_value.country.value_counts().to_dict(),
+                station_country,
+            )
 
         # loop for every voltage level in the bus
         # The location of the buses is averaged; in the case of multiple voltage levels for the same station_id,
@@ -234,7 +242,7 @@ def merge_stations_same_station_id(
                     bus_row["tag_area"].sum(),  # "tag_area"
                     lon_bus,  # "lon"
                     lat_bus,  # "lat"
-                    bus_row["country"].iloc[0],  # "country"
+                    station_country,  # "country"
                     Point(
                         lon_bus,
                         lat_bus,

@@ -178,7 +178,7 @@ def fill_datein_dateout(
     ppl: pd.DataFrame, costs: pd.DataFrame, fill_values: dict
 ) -> pd.DataFrame:
     """
-    Fill missing datein and dateout values in ppl DataFrame.
+    Fill missing dates, dropping plants whose datein cannot be inferred.
 
     Parameters
     ----------
@@ -205,12 +205,20 @@ def fill_datein_dateout(
             f"Filling missing 'datein' for {len(missing_datein)} powerplants with mean build year per technology."
         )
 
-        # Check if there are still missing datein values after carrier mean filling
-        if ppl["datein"].isna().any():
-            still_missing = ppl[ppl["datein"].isna()].index
-            raise ValueError(
-                f"Could not fill 'datein' for {len(still_missing)} powerplants by averaging over technology. Please provide explicit 'datein' values for these powerplants."
+        # Drop plants whose carrier has no known commissioning years.
+        still_missing = ppl["datein"].isna()
+        if still_missing.any():
+            details = ppl.loc[
+                still_missing,
+                ppl.columns.intersection(["name", "country", "carrier"]),
+            ].to_dict("records")
+            logger.warning(
+                "Dropping %s powerplants whose 'datein' could not be filled "
+                "by averaging over carrier: %s",
+                int(still_missing.sum()),
+                details,
             )
+            ppl = ppl.loc[~still_missing].copy()
 
     # Fill missing dateout based on lifetime from costs DataFrame
     if ppl["dateout"].isna().any():

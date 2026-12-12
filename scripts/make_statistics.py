@@ -276,7 +276,8 @@ def collect_network_stats(network_rule, scenario_config):
     - lines total capacity
     """
     wildcards = {
-        k: str(scenario_config[k][0]) for k in ["simpl", "clusters", "ll", "opts"]
+        k: str(scenario_config[k][0])
+        for k in ["simpl", "clusters", "ll", "opts", "planning_horizons"]
     }
 
     snakemake = _mock_snakemake(network_rule, **wildcards)
